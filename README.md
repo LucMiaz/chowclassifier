@@ -47,6 +47,11 @@ DOI: [10.1021/acs.est.3c10541](https://doi.org/10.1021/acs.est.3c10541)
 
 [Download citation](https://pubs.acs.org/action/downloadCitation?doi=10.1021%2Facs.est.3c10541&include=cit&format=ris&direct=true&downloadFileName=acs.est.3c10541)
 
+The package can be cited via Zenodo DOI: [10.5281/zenodo.24695404](https://doi.org/10.5281/zenodo.24695404). Some specific releases have their own DOI, e.g. 
+
+ - **`v2.0.0`**: [10.5281/zenodo.24695408](https://doi.org/10.5281/zenodo.24695408)
+ - **`v1.1.3`**: [10.5281/zenodo.24695405](https://doi.org/10.5281/zenodo.24695405) 
+
 ## Use
 The script can be run on any file with `python -m chowclassifier -f path/to/file/filename.csv -X xcol -y ycol -n grouping_name` (`chowclassifier --help` lists all options) or it can be imported:
 
