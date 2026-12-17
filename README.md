@@ -139,6 +139,21 @@ C.results_df()
 Each series is sampled separately (tens of seconds for a few hundred points, minutes for
 tens of thousands of censored points).
 
+**Example with censored data.** `example/data/pfos_censored.csv` is an anonymised extract of the
+PFASGIS database: 1,827 PFOS measurements (ng/L) at 53 rivers, lakes, estuaries and coastal sites,
+with a `below_detection_limit` flag and the `detection_limit` (MDL) of each measurement (the
+`value` of a non-detect is its limit). The sites also carry a region number, the water body,
+open or inland water, the distance to the coast and, for rivers, the distance to the sea, to try
+grouped analyses. `example/example_censored.py` classifies one series per water body (4 series;
+`--by open_water`, `--by region` or `--by series` for the other groupings):
+
+```bash
+cd example && python example_censored.py
+```
+
+There is no separate limit column in `BayesChow`: put the limit in the value column of each
+censored row (`df.loc[df.below_detection_limit, "value"] = df.detection_limit`).
+
 Here is the equivalent schema for the Bayes version:
 ![Image unavailable, see schema on readthedocs.](imgs/Categorisation_TT_Bayes.svg)
 
