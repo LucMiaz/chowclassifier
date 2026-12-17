@@ -139,13 +139,14 @@ C.results_df()
 Each series is sampled separately (tens of seconds for a few hundred points, minutes for
 tens of thousands of censored points).
 
-**Example with censored data.** `example/data/pfos_censored.csv` is an anonymised extract of the
-PFASGIS database: 1,827 PFOS measurements (ng/L) at 53 rivers, lakes, estuaries and coastal sites,
-with a `below_detection_limit` flag and the `detection_limit` (MDL) of each measurement (the
-`value` of a non-detect is its limit). The sites also carry a region number, the water body,
-open or inland water, the distance to the coast and, for rivers, the distance to the sea, to try
-grouped analyses. `example/example_censored.py` classifies one series per water body (4 series;
-`--by open_water`, `--by region` or `--by series` for the other groupings):
+**Example with censored data.** `example/data/pfas_censored.csv` is an anonymised extract of the
+PFASGIS database: 1,885 measurements (ng/L) of PFOS, PFOA, PFHxS and PFHxA at 26 rivers, lakes,
+estuaries and coastal sites, with a `below_detection_limit` flag and the `detection_limit` (MDL)
+of each measurement (the `value` of a non-detect is its limit). The sites also carry a region
+number, the water body, open or inland water, and the distance to the sea (along the river for
+rivers) with its class close / mid-distance / far, to try grouped analyses.
+`example/example_censored.py` classifies one series per compound (4 series; `--by open_water`,
+`--by water_body`, `--by distance`, `--by region` or `--by site` split each compound further):
 
 ```bash
 cd example && python example_censored.py
