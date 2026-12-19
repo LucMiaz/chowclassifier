@@ -5,10 +5,11 @@ example_censored.py
 Bayesian classification of censored series: four PFAS in surface water, with
 values below the detection limit (non-detects).
 
-The data (data/pfas_censored.csv) are an anonymised extract of the PFASGIS
-database: 1,885 measurements (ng/L) of PFOS, PFOA, PFHxS and PFHxA at 26 sites
-("S01" ...), with
+The data (data/pfas_censored.csv) are a cleaned, anonymised extract of the
+PFASGIS database: 440 measurements (ng/L) in 11 series, each one compound
+(PFOS, PFOA, PFHxS or PFHxA) at one site ("S01" ...), with
 
+  series                    site and compound, e.g. "S01 PFOS"
   site                      site (anonymised)
   region                    country, as a number
   water_body, open_water    river / lake (inland), estuary / coastal sea (open)
@@ -21,9 +22,10 @@ database: 1,885 measurements (ng/L) of PFOS, PFOA, PFHxS and PFHxA at 26 sites
   below_detection_limit     "yes" for a non-detect
   detection_limit           method detection limit (MDL) of the measurement
 
-Estuaries and coastal sites qualify with PFOS only (their other series are
-too short or almost all non-detects), so open water has one compound and
-inland water four.
+Being example data, the series were cleaned: non-detects with a limit above
+10 ng/L (or twice the series' 90th percentile) and measured values more than
+3 robust SD from the running median were dropped, and the sites of each
+compound were trimmed to the dates they all cover.
 
 For a non-detect, ``value`` holds the detection limit: BayesChow reads a
 censored row's value as the limit below which the true value lies (Tobit
@@ -32,12 +34,14 @@ likelihood), instead of dropping it or replacing it by half the limit.
 Usage
 -----
   pip install "chowclassifier[bayes]"
-  cd example && python example_censored.py [--by compound|water_body|open_water|distance|region|site]
+  cd example && python example_censored.py [--per-site]
 
-By default each compound is one series (4 series: all its sites together,
-coloured by water body). With another ``--by`` each compound is split by that
-column: ``--by open_water`` gives 5 series (PFOS inland, PFOS open water, ...),
-``--by water_body`` 10, ``--by distance`` 12 and ``--by site`` 59 (slow: about half an hour).
+By default the sites of each compound form one series (4 series, about 2
+minutes), coloured by open or inland water in the plots. The sites of a
+compound share one time window, so the mix of sites, whose levels differ by
+orders of magnitude, is the same throughout. ``--per-site`` classifies each
+site and compound on its own (11 series, about 3 minutes), with the water
+body and distance class next to each class.
 
 Outputs
 -------
@@ -56,26 +60,15 @@ from chowclassifier import ChewData
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Bayesian classification of censored PFAS series.")
-    parser.add_argument("--by", default="compound",
-                        choices=["compound", "water_body", "open_water", "distance", "region",
-                                 "site"],
-                        help="Column that splits each compound into series (default compound: "
-                             "one series per compound, 4).")
+    parser.add_argument("--per-site", action="store_true",
+                        help="One series per site and compound (11) instead of per compound (4).")
     args = parser.parse_args(argv)
 
     df = pd.read_csv("data/pfas_censored.csv")
     df["below_detection_limit"] = df["below_detection_limit"].eq("yes")
-    # Compounds differ by orders of magnitude in level and detection limit, so
-    # a series never mixes two of them.
-    if args.by == "compound":
-        df["series"], groupcol = df["compound"], "water_body"
-    else:
-        df["series"] = df["compound"] + " " + df[args.by].astype(str)
-        groupcol = "site" if args.by != "site" else "water_body"
-    if args.by == "open_water":
-        df["series"] = df["compound"] + df["open_water"].map({"yes": " open water", "no": " inland"})
 
-    chew = ChewData(df=df, namecol="series", timecol="date", ycol="value",
+    namecol, groupcol = ("series", None) if args.per_site else ("compound", "open_water")
+    chew = ChewData(df=df, namecol=namecol, timecol="date", ycol="value",
                     groupcol=groupcol, method="bayes", censcol="below_detection_limit",
                     # Concentrations span decades: slopes on the log scale (relative change
                     # per day after the dates are converted), and changes under 0.02 % per
@@ -85,7 +78,12 @@ def main(argv=None) -> int:
     chew.results_df().to_csv("fig/pfas_censored_results.csv")
     for bc in chew.chows:
         bc.plot(filename=f"fig/pfas_{str(bc.name).replace(' ', '_')}.png")
-    print(chew.results_df()[["name", "treeclass", "p_class", "p_break"]].to_string())
+    res = chew.results_df().set_index("name")[["treeclass", "p_class", "p_break"]]
+    if args.per_site:
+        # The site attributes next to each series' class, to compare classes.
+        sites = df.drop_duplicates("series").set_index("series")[["water_body", "distance"]]
+        res = res.join(sites)
+    print(res.to_string())
     return 0
 
 
